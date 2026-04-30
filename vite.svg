@@ -1,0 +1,61 @@
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { useContext } from 'react';
+import { AuthContext } from './context/AuthContext';
+import Navbar from './components/Navbar';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import AdminDashboard from './pages/AdminDashboard';
+import UserDashboard from './pages/UserDashboard';
+import SearchBooks from './pages/SearchBooks';
+
+const ProtectedRoute = ({ children, adminOnly = false }) => {
+  const { user, loading } = useContext(AuthContext);
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-white">Loading...</div>;
+  if (!user) return <Navigate to="/login" />;
+  if (adminOnly && user.role !== 'Admin') return <Navigate to="/dashboard" />;
+
+  return children;
+};
+
+function App() {
+  const { user } = useContext(AuthContext);
+
+  return (
+    <Router>
+      <div className="min-h-screen bg-slate-900 flex flex-col font-sans">
+        <Navbar />
+        <main className="flex-grow container mx-auto px-4 py-8 relative">
+          {/* Decorative background elements */}
+          <div className="absolute top-0 left-10 w-72 h-72 bg-indigo-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-20 animate-blob"></div>
+          <div className="absolute top-0 right-10 w-72 h-72 bg-rose-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-20 animate-blob animation-delay-2000"></div>
+          <div className="absolute -bottom-8 left-20 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-[128px] opacity-20 animate-blob animation-delay-4000"></div>
+          
+          <div className="relative z-10">
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/search" element={<SearchBooks />} />
+              
+              <Route path="/admin-dashboard" element={
+                <ProtectedRoute adminOnly={true}>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="/dashboard" element={
+                <ProtectedRoute>
+                  {user?.role === 'Admin' ? <Navigate to="/admin-dashboard" /> : <UserDashboard />}
+                </ProtectedRoute>
+              } />
+              
+              <Route path="/" element={<Navigate to={user ? "/dashboard" : "/login"} />} />
+            </Routes>
+          </div>
+        </main>
+      </div>
+    </Router>
+  );
+}
+
+export default App;
